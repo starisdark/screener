@@ -1,0 +1,39 @@
+name: Daily price refresh
+
+# Runs automatically after the NSE close, Monday to Friday,
+# and can also be started by hand from the Actions tab.
+on:
+  schedule:
+    # 11:00 UTC = 16:30 IST (after market close)
+    - cron: "0 11 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the repository files
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch latest prices and update index.html
+        run: python update_prices.py
+
+      - name: Save the updated file back to the repository
+        run: |
+          if git diff --quiet -- index.html; then
+            echo "Prices unchanged - nothing to commit."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add index.html
+            git commit -m "Daily price refresh"
+            git push
+          fi
